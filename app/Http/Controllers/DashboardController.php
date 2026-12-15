@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -22,17 +23,15 @@ class DashboardController extends Controller
             return redirect()->route('platform-admin.owner-registrations.index');
         }
 
-        $shops = $this->ownerShops($request)->with([ //loads orders and shop services for each shop
-            'orders',
-            'shopServices',
-        ])->get();
+        $shops = $this->ownerShops($request)->withCount('shopServices')->get();
+        $orders = Order::query()->whereIn('shop_id', $shops->pluck('id'));
 
         return view('dashboard', [ //dashboard for shops
             'shops' => $shops,
             'shopCount' => $shops->count(),
-            'totalOrders' => $shops->flatMap->orders->count(),
-            'totalRevenue' => $shops->flatMap->orders->sum('total_price'),
-            'assignedServiceCount' => $shops->flatMap->shopServices->count(),
+            'totalOrders' => (clone $orders)->count(),
+            'totalRevenue' => (clone $orders)->revenue()->sum('total_price'),
+            'assignedServiceCount' => $shops->sum('shop_services_count'),
         ]);
     }
 }

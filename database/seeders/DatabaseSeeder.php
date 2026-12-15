@@ -117,6 +117,7 @@ class DatabaseSeeder extends Seeder
                 'number_of_loads' => 1,
                 'pickup_datetime' => now()->subDay(),
                 'delivery_datetime' => now()->addDay(),
+                'unit_price' => 100.00,
                 'total_price' => 100.00,
                 'status' => 'pending',
                 'payment_method' => 'gcash',
@@ -124,5 +125,14 @@ class DatabaseSeeder extends Seeder
                 'created_at' => now()->subDays(2),
             ],
         ]);
+
+        \DB::table('order_status_history')->insert([
+            'order_id' => 1,
+            'to_status' => 'pending',
+            'changed_by_user_id' => 2,
+            'changed_at' => now()->subDays(2),
+        ]);
+
+        $this->call(DemoOrderSeeder::class);
     }
 }

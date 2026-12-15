@@ -27,7 +27,8 @@
 - `shops` → owned by user
 - `services` → base service types
 - `shop_services` → pricing layer
-- `orders` → transactions
+- `orders` → transactions, with the agreed price per load
+- `order_status_history` → when each order entered each status
 - `owner_registration_reviews` → admin audit log
 
 ---
@@ -39,6 +40,7 @@
 - **Service** → predefined per shop
 - **ShopService** → price + sellable unit
 - **Order** → customer purchase
+- **OrderStatusHistory** → timed status changes, recorded by the Order model
 - **OwnerRegistrationReview** → admin decisions
 
 ---
@@ -56,7 +58,7 @@
 
 ### Business (Owner)
 
-- dashboard, shops, services, orders
+- dashboard, shops, services, orders, analytics
 
 ### Platform Admin
 
@@ -88,6 +90,7 @@
 - **ServiceController** → default services
 - **ShopServiceController** → pricing layer
 - **OrderController** → manage orders
+- **AnalyticsController** → shop performance, calculated by the `ShopAnalytics` service
 - **PlatformAdminOwnerApprovalController** → approvals
 
 ---
@@ -114,4 +117,6 @@ php artisan test --compact
 php artisan test --filter=CustomerOrderingTest
 php artisan test --filter=OwnerDashboardTest
 php artisan test --filter=OwnerAccountApprovalTest
+php artisan test --filter=AnalyticsTest
+php artisan test --filter=ExportAnalysisDataTest
 ```

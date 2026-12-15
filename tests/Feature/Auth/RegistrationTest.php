@@ -30,7 +30,7 @@ test('new users can register', function () {
 
     $this->assertGuest();
     expect(User::query()->where('email', 'test@example.com')->value('contact_number'))->toBe('09123456789');
-    $response->assertRedirect(route('customer.login', absolute: false));
+    $response->assertRedirect(route('unified.login', absolute: false));
     $response->assertSessionHas('status', 'Registration success, log-in using your log-in credentials.');
 });
 
@@ -52,7 +52,7 @@ test('new shop owners can register and await approval', function () {
     expect(User::query()->where('email', 'admin@example.com')->value('owner_registration_status'))->toBe('pending');
     expect(User::query()->where('email', 'admin@example.com')->value('pending_shop_name'))->toBe('Admin Laundry Hub');
     expect(User::query()->where('email', 'admin@example.com')->value('pending_shop_address'))->toBe('101 Registration Street');
-    $response->assertRedirect(route('admin.login', absolute: false));
+    $response->assertRedirect(route('unified.login', absolute: false));
     $response->assertSessionHas('success', 'Shop owner registration submitted. Wait for platform admin approval before logging in.');
 });
 

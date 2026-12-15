@@ -38,7 +38,6 @@ class PlatformAdminOwnerApprovalController extends Controller
             'pendingOwnerRegistrations' => $ownerRegistrations->where('owner_registration_status', 'pending')->values(),
             'reviewedOwnerRegistrations' => $ownerRegistrations->where('owner_registration_status', '!=', 'pending')->values(),
             'ownerRegistrationReviews' => OwnerRegistrationReview::query()
-                ->with(['shopOwner', 'platformAdmin'])
                 ->latest('id')
                 ->limit(20)
                 ->get(),
@@ -91,10 +90,7 @@ class PlatformAdminOwnerApprovalController extends Controller
                 'new_status' => 'deleted',
             ]);
             
-            // Delete the owner's shop
-            $user->shops()->delete();
-            
-            // Delete the owner's user account
+            // Delete the owner's account. The User model hides their shop and keeps its orders.
             $user->delete();
         });
 

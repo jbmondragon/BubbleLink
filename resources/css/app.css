@@ -1,6 +1,7 @@
 
 @import './base/global.css'; /* App-wide defaults (font, color, scroll) */
 @import './base/layout.css'; /* Structural helpers & grid templates */
+@import './base/analytics.css'; /* Owner analytics charts */
 @import './base/bubbles.css'; /* Decorative background animations */
 
 @tailwind base;

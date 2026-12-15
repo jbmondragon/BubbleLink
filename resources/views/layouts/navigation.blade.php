@@ -33,7 +33,7 @@
                             {{ __('Owner Approvals') }}
                         </x-nav-link>
                     @elseif ($isShopOwner)
-                        <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard') || request()->routeIs('services.*') || request()->routeIs('orders.*') || request()->routeIs('shops.*')">
+                        <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard') || request()->routeIs('services.*') || request()->routeIs('orders.*') || request()->routeIs('analytics.*') || request()->routeIs('shops.*')">
                             {{ __('Dashboard') }}
                         </x-nav-link>
                     @endif
@@ -122,7 +122,7 @@
                     {{ __('Owner Approvals') }}
                 </x-responsive-nav-link>
             @elseif ($isShopOwner)
-                <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard') || request()->routeIs('services.*') || request()->routeIs('orders.*') || request()->routeIs('shops.*')">
+                <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard') || request()->routeIs('services.*') || request()->routeIs('orders.*') || request()->routeIs('analytics.*') || request()->routeIs('shops.*')">
                     {{ __('Dashboard') }}
                 </x-responsive-nav-link>
             @endif

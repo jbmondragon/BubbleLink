@@ -60,6 +60,17 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Orders are kept as business records, without the personal details of a deleted customer.
+        static::deleting(function (self $user): void {
+            $user->orders()->update(['pickup_address' => null, 'delivery_address' => null]);
+
+            // Detach and hide shops first: deleting their owner would otherwise cascade to every order.
+            $user->shops()->update(['owner_user_id' => null, 'deleted_at' => now()]);
+        });
+    }
+
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(self::class, 'approved_by_user_id');

@@ -36,7 +36,7 @@ class ShopServiceController extends Controller
             'shop_id' => 'required|exists:shops,id',
             'service_id' => [
                 'required',
-                Rule::unique('shop_services')->where(fn ($query) => $query->where('shop_id', $request->integer('shop_id'))),
+                Rule::unique('shop_services')->where(fn ($query) => $query->where('shop_id', $request->integer('shop_id'))->whereNull('deleted_at')),
             ],
             'price' => 'required|numeric|min:0',
             'max_weight_kg' => 'required|numeric|min:0',

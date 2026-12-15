@@ -34,6 +34,7 @@ test('approved owners can manage services immediately after approval-created sho
             'shop_id' => $shop->id,
             'service_id' => $service->id,
             'price' => 199.50,
+            'max_weight_kg' => 8,
         ])
         ->assertRedirect(route('services.index', absolute: false));
 

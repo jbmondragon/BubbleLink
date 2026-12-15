@@ -12,6 +12,7 @@ use App\Models\Shop;
 use App\Models\ShopService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -46,7 +47,7 @@ class CustomerOrderController extends Controller
         $validated = $request->validateWithBag('customerOrderCreate', [
             'shop_service_id' => [
                 'required',
-                Rule::exists('shop_services', 'id')->where(fn ($query) => $query->where('shop_id', $shop->id)),
+                Rule::exists('shop_services', 'id')->where(fn ($query) => $query->where('shop_id', $shop->id)->whereNull('deleted_at')),
             ],
             'service_mode' => 'required|in:pickup_only,delivery_only,both,walk_in',
             'pickup_address' => 'nullable|required_if:service_mode,pickup_only,both|string|max:255',
@@ -62,7 +63,7 @@ class CustomerOrderController extends Controller
 
         abort_unless($shopService->shop_id === $shop->id, 422);
 
-        $order = Order::create([
+        $order = DB::transaction(fn () => Order::create([
             'customer_id' => $request->user()->id,
             'shop_id' => $shop->id,
             'shop_service_id' => $shopService->id,
@@ -72,11 +73,12 @@ class CustomerOrderController extends Controller
             'number_of_loads' => null,
             'pickup_datetime' => $requiresPickup ? ($validated['pickup_datetime'] ?? null) : null,
             'delivery_datetime' => $requiresDelivery ? ($validated['delivery_datetime'] ?? null) : null,
+            'unit_price' => $shopService->price,
             'total_price' => $shopService->price * ($validated['number_of_loads'] ?? 1),
             'status' => 'pending',
             'payment_method' => null,
             'payment_status' => 'unpaid',
-        ]);
+        ]));
 
         return redirect()
             ->route('customer.orders.show', $order)
@@ -90,6 +92,7 @@ class CustomerOrderController extends Controller
         $orders = $request->user()
             ->orders()
             ->with(['shop', 'shopService.service'])
+            ->latest('created_at')
             ->latest('id')
             ->get();
 

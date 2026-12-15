@@ -22,22 +22,21 @@ class ShopController extends Controller
     {
         Gate::authorize('view', $shop);
 
-        $shop->load([
-            'shopServices.service',
-            'orders.customer',
-            'orders.shopService.service',
-        ]);
-
-        $orders = $shop->orders->sortByDesc('id')->values();
+        $shop->load('shopServices.service');
 
         return view('shops.show', [
             'shop' => $shop,
             'serviceCount' => $shop->shopServices->count(),
-            'orderCount' => $orders->count(),
-            'completedOrderCount' => $orders->where('status', 'completed')->count(),
-            'totalRevenue' => $orders->sum('total_price'),
-            'unpaidBalance' => $orders->where('payment_status', 'unpaid')->sum('total_price'),
-            'recentOrders' => $orders->take(5),
+            'orderCount' => $shop->orders()->count(),
+            'completedOrderCount' => $shop->orders()->where('status', 'completed')->count(),
+            'totalRevenue' => $shop->orders()->revenue()->sum('total_price'),
+            'unpaidBalance' => $shop->orders()->outstanding()->sum('total_price'),
+            'recentOrders' => $shop->orders()
+                ->with(['customer', 'shopService.service'])
+                ->latest('created_at')
+                ->latest('id')
+                ->limit(5)
+                ->get(),
         ]);
     }
 

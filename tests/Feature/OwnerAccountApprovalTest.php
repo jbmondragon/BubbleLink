@@ -139,3 +139,26 @@ test('platform admin owner approval page shows audit log history', function () {
         ->assertSee('Pending Owner Shop')
         ->assertSee('approved');
 });
+
+test('revoking an owner deletes the account but keeps the audit log', function () {
+    $platformAdmin = User::factory()->create(['name' => 'Audit Admin', 'is_platform_admin' => true]);
+    $owner = User::factory()->create(['name' => 'Revoked Owner', 'owner_registration_status' => 'approved']);
+
+    $this->actingAs($platformAdmin)
+        ->patch(route('platform-admin.owner-registrations.revoke', $owner))
+        ->assertRedirect(route('platform-admin.owner-registrations.index'));
+
+    $this->assertDatabaseMissing('users', ['id' => $owner->id]);
+    $this->assertDatabaseHas('owner_registration_reviews', [
+        'shop_owner_user_id' => null,
+        'shop_owner_name' => 'Revoked Owner',
+        'platform_admin_user_id' => $platformAdmin->id,
+        'platform_admin_name' => 'Audit Admin',
+        'action' => 'revoked',
+    ]);
+
+    $this->actingAs($platformAdmin)
+        ->get(route('platform-admin.owner-registrations.index'))
+        ->assertOk()
+        ->assertSeeText('Revoked Owner');
+});

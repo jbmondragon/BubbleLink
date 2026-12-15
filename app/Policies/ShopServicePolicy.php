@@ -17,6 +17,6 @@ class ShopServicePolicy
     {
         $shopService->loadMissing('shop');
 
-        return $shopService->shop->owner_user_id === $user->id;
+        return $shopService->shop?->owner_user_id === $user->id;
     }
 }

@@ -150,6 +150,26 @@ export function registerAlpineComponents(Alpine) {
         },
     }));
 
+    // Shows the nearest point on the analytics trend line for pointer and keyboard users.
+    Alpine.data('trendChart', (points) => ({
+        points,
+        active: null,
+        get point() {
+            return this.active === null ? null : this.points[this.active];
+        },
+        followPointer(event) {
+            const plot = this.$refs.plot.getBoundingClientRect();
+            const index = Math.round(((event.clientX - plot.left) / plot.width) * (this.points.length - 1));
+
+            this.active = Math.min(Math.max(index, 0), this.points.length - 1);
+        },
+        step(change) {
+            const current = this.active ?? this.points.length - 1;
+
+            this.active = Math.min(Math.max(current + change, 0), this.points.length - 1);
+        },
+    }));
+
     // Simple AJAX search form submission
     Alpine.data('ajaxSearch', () => ({
         loading: false,

@@ -100,7 +100,7 @@
                                         <td>{{ $ownerRegistration->owner_registration_reviewed_at?->format('M d, Y h:i A') ?? 'Not recorded' }}</td>
                                         <td>
                                             @if ($ownerRegistration->owner_registration_status === 'approved')
-                                                <form method="POST" action="{{ route('platform-admin.owner-registrations.revoke', $ownerRegistration) }}" data-confirm-submit="This will permanently delete the owner's account and their shop. Are you sure?">
+                                                <form method="POST" action="{{ route('platform-admin.owner-registrations.revoke', $ownerRegistration) }}" data-confirm-submit="This will permanently delete the owner's account and remove their shop. Past orders are kept. Are you sure?">
                                                     @csrf
                                                     @method('PATCH')
                                                     <button type="submit" class="admin-button admin-button--revoke">Revoke</button>
@@ -138,11 +138,11 @@
                             <tbody>
                                 @forelse ($ownerRegistrationReviews as $review)
                                     <tr>
-                                        <td class="admin-table-strong">{{ $review->shopOwner?->name ?? 'Unknown user' }}</td>
+                                        <td class="admin-table-strong">{{ $review->shop_owner_name ?? 'Unknown user' }}</td>
                                         <td>{{ ucfirst($review->action) }}</td>
                                         <td>{{ $review->previous_status ?? 'none' }}</td>
                                         <td>{{ $review->new_status }}</td>
-                                        <td>{{ $review->platformAdmin?->name ?? 'Unknown admin' }}</td>
+                                        <td>{{ $review->platform_admin_name ?? 'Unknown admin' }}</td>
                                         <td>{{ $review->created_at?->format('M d, Y h:i A') ?? 'Not recorded' }}</td>
                                     </tr>
                                 @empty

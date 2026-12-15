@@ -9,6 +9,7 @@ use App\Models\ShopService;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -20,13 +21,15 @@ use Illuminate\View\View;
  * Responsibilities:
  * - List owner orders across one or more shops with filters and summary metrics
  * - Create owner-managed walk-in or delivery orders
- * - Update order status, payment status, and recorded weight
+ * - Update order status, payment status, and number of loads
  */
 class OrderController extends Controller
 {
+    private const ORDERS_PER_PAGE = 25;
+
     public function index(Request $request): View|RedirectResponse //Order Listing and Filterint
     {
-        $shops = $this->ownerShops($request)->get();
+        $shops = $this->ownerShops($request)->with('shopServices.service')->orderBy('shop_name')->get();
 
         if ($shops->isEmpty()) {
             return redirect()
@@ -60,39 +63,51 @@ class OrderController extends Controller
             $toDate = '';
         }
 
-        $shopIds = $shops->pluck('id');
+        $displayedOrders = $this->applyOrderFilters(
+            Order::query()
+                ->whereIn('shop_id', $shops->pluck('id'))
+                ->when($selectedShopId !== '', fn ($query) => $query->where('shop_id', $selectedShopId)),
+            $statusFilter,
+            $paymentStatusFilter,
+            $fromDate,
+            $toDate
+        );
 
-        $orderShops = Shop::whereIn('id', $shopIds)
-            ->when($selectedShopId !== '', fn ($query) => $query->whereKey($selectedShopId))
-            ->with('shopServices.service')
-            ->with([
-                'orders' => fn ($query) => $this->applyOrderFilters($query, $statusFilter, $paymentStatusFilter, $fromDate, $toDate)
-                    ->with(['customer', 'shopService.service'])
-                    ->latest('id'),
-            ])
-            ->orderBy('shop_name')
-            ->get();
+        $orders = (clone $displayedOrders)
+            ->with(['customer', 'shopService.service'])
+            ->latest('created_at')
+            ->latest('id')
+            ->paginate(self::ORDERS_PER_PAGE)
+            ->withQueryString();
 
-        if ($selectedShopId === '' && ($statusFilter !== '' || $paymentStatusFilter !== '' || $fromDate !== '' || $toDate !== '')) {
-            $orderShops = $orderShops->filter(fn ($shop) => $shop->orders->isNotEmpty())->values();
-        }
+        // The page groups orders by shop, so attach this page's orders to the shop they belong to.
+        $orderCounts = (clone $displayedOrders)->toBase()->selectRaw('shop_id, COUNT(*) as total')->groupBy('shop_id')->pluck('total', 'shop_id');
+        $hasFilters = $statusFilter !== '' || $paymentStatusFilter !== '' || $fromDate !== '' || $toDate !== '';
 
-        $displayedOrders = $orderShops->flatMap->orders;
+        $orderShops = $shops
+            ->when($selectedShopId !== '', fn ($shops) => $shops->where('id', (int) $selectedShopId))
+            ->each(fn (Shop $shop) => $shop
+                ->setRelation('orders', $orders->getCollection()->where('shop_id', $shop->id)->values())
+                ->setAttribute('displayed_order_count', $orderCounts[$shop->id] ?? 0))
+            ->filter(fn (Shop $shop) => $shop->orders->isNotEmpty()
+                || ($shop->displayed_order_count === 0 && (! $hasFilters || $selectedShopId !== '')))
+            ->values();
 
         return view('orders.index', [
             'shops' => $shops,
+            'orders' => $orders,
             'orderShops' => $orderShops,
             'selectedShopId' => $selectedShopId,
             'statusFilter' => $statusFilter,
             'paymentStatusFilter' => $paymentStatusFilter,
             'fromDate' => $fromDate,
             'toDate' => $toDate,
-            'displayedOrderCount' => $displayedOrders->count(),
-            'pendingOrderCount' => $displayedOrders->where('status', 'pending')->count(),
-            'completedOrderCount' => $displayedOrders->where('status', 'completed')->count(),
-            'displayedRevenue' => $displayedOrders->sum('total_price'),
-            'paidRevenue' => $displayedOrders->where('payment_status', 'paid')->sum('total_price'),
-            'unpaidBalance' => $displayedOrders->where('payment_status', 'unpaid')->sum('total_price'),
+            'displayedOrderCount' => $orders->total(),
+            'pendingOrderCount' => (clone $displayedOrders)->where('status', 'pending')->count(),
+            'completedOrderCount' => (clone $displayedOrders)->where('status', 'completed')->count(),
+            'displayedOrderValue' => (clone $displayedOrders)->where('status', '!=', 'rejected')->sum('total_price'),
+            'paidRevenue' => (clone $displayedOrders)->revenue()->sum('total_price'),
+            'unpaidBalance' => (clone $displayedOrders)->outstanding()->sum('total_price'),
         ]);
     }
 
@@ -108,7 +123,7 @@ class OrderController extends Controller
             ],
             'shop_service_id' => [
                 'required',
-                Rule::exists('shop_services', 'id')->where(fn ($query) => $query->where('shop_id', $request->integer('shop_id'))),
+                Rule::exists('shop_services', 'id')->where(fn ($query) => $query->where('shop_id', $request->integer('shop_id'))->whereNull('deleted_at')),
             ],
             'service_mode' => 'required|in:walk_in,delivery_only',
             'delivery_address' => 'nullable|required_if:service_mode,delivery_only|string|max:255',
@@ -140,7 +155,7 @@ class OrderController extends Controller
             $customer->update(['contact_number' => $validated['customer_contact_number']]);
         }
 
-        Order::create([
+        DB::transaction(fn () => Order::create([
             'customer_id' => $customer->id,
             'shop_id' => $shop->id,
             'shop_service_id' => $shopService->id,
@@ -150,11 +165,12 @@ class OrderController extends Controller
             'number_of_loads' => $validated['number_of_loads'] ?? null,
             'pickup_datetime' => null,
             'delivery_datetime' => $requiresDelivery ? ($validated['delivery_datetime'] ?? null) : null,
+            'unit_price' => $shopService->price,
             'total_price' => $shopService->price * ($validated['number_of_loads'] ?? 1),
             'status' => 'pending',
             'payment_method' => $validated['payment_method'] ?? null,
             'payment_status' => $validated['payment_status'] ?? 'unpaid',
-        ]);
+        ]));
 
         return redirect()->route('orders.index')->with('success', 'Order created!');
     }
@@ -173,12 +189,13 @@ class OrderController extends Controller
         unset($validated['order_id']);
 
         if (array_key_exists('number_of_loads', $validated) && $validated['number_of_loads'] !== null) {
-            $validated['total_price'] = $order->shopService->price * $validated['number_of_loads'];
+            $validated['total_price'] = $order->unit_price * $validated['number_of_loads'];
         }
 
-        $order->update($validated);
+        DB::transaction(fn () => $order->update($validated));
 
-        return redirect()->route('orders.index')->with('success', 'Order updated!');
+        // Return to the same page and filters the owner was working in.
+        return redirect()->back(fallback: route('orders.index'))->with('success', 'Order updated!');
     }
 
     private function applyOrderFilters($query, string $statusFilter, string $paymentStatusFilter, string $fromDate, string $toDate) //Centralized order filters for database queries

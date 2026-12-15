@@ -14,5 +14,6 @@
     <a href="{{ route('dashboard') }}" class="{{ $linkClasses(request()->routeIs('dashboard')) }}">Dashboard</a>
     <a href="{{ route('services.index') }}" class="{{ $linkClasses(request()->routeIs('services.*')) }}">Services</a>
     <a href="{{ route('orders.index') }}" class="{{ $linkClasses(request()->routeIs('orders.*')) }}">Orders</a>
+    <a href="{{ route('analytics.index') }}" class="{{ $linkClasses(request()->routeIs('analytics.*')) }}">Analytics</a>
 
 </nav>

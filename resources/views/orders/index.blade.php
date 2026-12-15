@@ -38,8 +38,8 @@
                 <div class="owner-stat-value owner-stat-value--success">{{ $completedOrderCount }}</div>
             </div>
             <div class="owner-stat-card">
-                <div class="owner-stat-label">Displayed Revenue</div>
-                <div class="owner-stat-value owner-stat-value--sky">₱{{ number_format((float) $displayedRevenue, 2) }}</div>
+                <div class="owner-stat-label">Displayed Order Value</div>
+                <div class="owner-stat-value owner-stat-value--sky">₱{{ number_format((float) $displayedOrderValue, 2) }}</div>
             </div>
             <div class="owner-stat-card">
                 <div class="owner-stat-label">Paid Revenue</div>
@@ -178,9 +178,9 @@
                     <x-input-error :messages="$orderCreateErrors->get('delivery_address')" class="mt-2" />
                 </div>
                 <div>
-                    <x-input-label for="weight" value="Weight (kg)" />
-                    <x-text-input id="weight" name="weight" type="number" step="0.01" min="0" class="mt-1 w-full" :value="old('weight')" />
-                    <x-input-error :messages="$orderCreateErrors->get('weight')" class="mt-2" />
+                    <x-input-label for="number_of_loads" value="Number of Loads" />
+                    <x-text-input id="number_of_loads" name="number_of_loads" type="number" step="1" min="1" class="mt-1 w-full" :value="old('number_of_loads')" />
+                    <x-input-error :messages="$orderCreateErrors->get('number_of_loads')" class="mt-2" />
                 </div>
                 <div x-show="needsDelivery()" x-cloak>
                     <x-input-label for="delivery_datetime" value="Delivery Schedule" />
@@ -217,7 +217,7 @@
                     <div class="owner-panel-header">
                         <div>
                             <h2 class="owner-section-title">{{ $shop->shop_name }}</h2>
-                            <p class="owner-section-copy">{{ $shop->orders->count() }} orders</p>
+                            <p class="owner-section-copy">{{ $shop->displayed_order_count }} {{ Str::plural('order', $shop->displayed_order_count) }}</p>
                         </div>
                     </div>
 
@@ -301,6 +301,8 @@
                     {{ $selectedShopId !== '' || $statusFilter !== '' || $paymentStatusFilter !== '' || $fromDate !== '' || $toDate !== '' ? 'No orders match the current filters.' : 'Create a shop first before managing orders.' }}
                 </div>
             @endforelse
+
+            {{ $orders->links() }}
         </div>
     </div>
 </x-app-layout>

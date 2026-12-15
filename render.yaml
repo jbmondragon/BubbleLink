@@ -1,0 +1,13 @@
+# Render Blueprint for the public demo: https://render.com/docs/blueprint-spec
+# The SQLite database lives inside the container, so demo data resets on every restart.
+services:
+  - type: web
+    name: bubblelink
+    runtime: docker
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: APP_KEY
+        sync: false # Entered in the Render dashboard, never committed.
+      - key: SESSION_SECURE_COOKIE
+        value: "true"

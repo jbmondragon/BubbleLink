@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{
+    AnalyticsController,
     CustomerShopController,
     CustomerOrderController,
     DashboardController,
@@ -112,6 +113,7 @@ Route::middleware('auth')->group(function () {
     | POST   /shops
     | GET    /shops/{shop}
     | GET    /services
+    | GET    /analytics
     | GET    /orders
     | POST   /orders
     | PATCH  /orders/{order}
@@ -125,6 +127,9 @@ Route::middleware('auth')->group(function () {
 
         // Service management
         Route::get('services', [ServiceController::class, 'index'])->name('services.index');
+
+        // Shop performance
+        Route::get('analytics', AnalyticsController::class)->name('analytics.index');
 
         // Owner order management
         Route::prefix('orders')->name('orders.')->group(function () {

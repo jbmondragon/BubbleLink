@@ -5,6 +5,7 @@
 - **global.css** → base styles (body, background)
 - **layout.css** → shared semantic classes  
   (`auth-*`, `customer-*`, `owner-*`, `admin-*`, `profile-*`)
+- **analytics.css** → owner analytics charts
 - **bubbles.css** → background animation
 
 Rule:
